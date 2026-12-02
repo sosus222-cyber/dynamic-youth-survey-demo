@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>DYNAMIC SURVEY · 청소년 설문 체험판</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef4f1;color:#172a25;font:1rem/1.65 system-ui,sans-serif}main{width:min(100% - 2rem,36rem);margin:clamp(2rem,10vh,6rem) auto}h1{font-size:clamp(2.4rem,8vw,4.2rem);letter-spacing:-.07em;line-height:1;margin:.4em 0}header p{margin:.5em 0}section{margin-top:2rem;padding:clamp(1.25rem,5vw,2.5rem);border-radius:1.25rem;background:#fff;border:1px solid #d4e1db}h2{line-height:1.4;margin:.6em 0}progress{width:100%;height:.65rem;accent-color:#12684e}button{font:inherit;cursor:pointer;border-radius:.65rem;padding:.7rem 1rem;min-height:44px;border:1px solid #9db8ae;background:#fff;color:inherit}button:focus-visible{outline:3px solid #12684e;outline-offset:3px}#choices{display:grid;gap:.65rem;margin:1rem 0}#choices button{text-align:left}#choices button:hover,#choices button[aria-pressed=true]{background:#e0f2e9;border-color:#12684e}.primary{background:#12684e;color:white;border-color:#12684e}.primary:disabled{opacity:.55;cursor:default}nav{display:flex;justify-content:space-between;gap:.6rem;margin-top:1rem}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p>청소년 설문 체험판</p>
+<h1>DYNAMIC<br>SURVEY</h1>
+<p>예시 문항을 선택하며 설문 화면을 둘러보세요. 응답은 저장되거나 전송되지 않습니다.</p>
+</header>
+<section aria-label="설문 체험">
+<div id="step"></div>
+<progress id="progress" max="3" value="0" aria-label="설문 진행 상황"></progress>
+<h2 id="question" tabindex="-1">설문 시작하기</h2>
+<div id="choices"></div>
+<nav>
+<button id="back" type="button" hidden>이전</button>
+<button class="primary" id="next" type="button">체험 시작</button>
+</nav>
+<noscript>설문 체험을 하려면 브라우저에서 JavaScript를 활성화해 주세요.</noscript>
+</section>
+</main>
+<script>
+const questions = [
+  { title: '친구들과 어떤 활동을 해 보고 싶나요?', options: ['보드게임', '운동이나 야외 활동', '음악이나 만들기', '편하게 이야기 나누기'] },
+  { title: '모임에서 어떤 순서가 기대되나요?', options: ['함께하는 게임', '짧은 이야기', '소그룹 대화', '자유 시간'] },
+  { title: '처음 온 친구를 어떻게 맞이하면 좋을까요?', options: ['먼저 인사하기', '같이 앉을 자리 안내하기', '함께할 활동 소개하기', '편하게 둘러볼 시간 주기'] }
+];
+const step = document.getElementById('step');
+const progress = document.getElementById('progress');
+const question = document.getElementById('question');
+const choices = document.getElementById('choices');
+const back = document.getElementById('back');
+const next = document.getElementById('next');
+let page = -1;
+const selections = new Map();
+
+function render(moveFocus = true) {
+  const current = questions[page];
+  const complete = page === questions.length;
+  progress.value = complete ? questions.length : Math.max(0, page);
+  step.textContent = current ? `문항 ${page + 1} / ${questions.length}` : '';
+  question.textContent = current?.title ?? (complete ? '체험이 끝났어요' : '설문 시작하기');
+  choices.replaceChildren();
+  back.hidden = !current || page === 0;
+  next.disabled = !!current && !selections.has(page);
+  next.textContent = complete ? '처음부터' : !current ? '체험 시작' : page === questions.length - 1 ? '체험 마치기' : '다음';
+  if (current) {
+    for (const [index, option] of current.options.entries()) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = option;
+      button.setAttribute('aria-pressed', String(selections.get(page) === index));
+      button.addEventListener('click', () => {
+        selections.set(page, index);
+        for (const choice of choices.children) {
+          choice.setAttribute('aria-pressed', String(choice === button));
+        }
+        next.disabled = false;
+      });
+      choices.append(button);
+    }
+  }
+  if (moveFocus) question.focus();
+}
+
+next.addEventListener('click', () => {
+  page = page === questions.length ? -1 : page + 1;
+  if (page === questions.length) selections.clear();
+  render();
+});
+back.addEventListener('click', () => { page -= 1; render(); });
+render(false);
+</script>
+</body>
+</html>
